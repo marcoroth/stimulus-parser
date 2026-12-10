@@ -27,7 +27,7 @@
     "@typescript-eslint/visitor-keys": "^8.46.2",
     "acorn-walk": "^8.3.4",
     "astring": "^1.9.0",
-    "glob": "^13.0.0"
+    "glob": "^14.0.6"
   },
   "devDependencies": {
     "@hotwired/stimulus": "^3.2.2",
