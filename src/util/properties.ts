@@ -7,6 +7,8 @@ import * as ast from "./ast"
 export function parseStaticControllerProperties(controllerDefinition: ControllerDefinition | undefined, left: Acorn.Identifier, right: Acorn.Expression): void {
   if (!controllerDefinition) return
 
+  right = unwrapTypeScriptExpression(right)
+
   if (right.type === "ArrayExpression") {
     if (left.name === "targets") {
       ast.convertArrayExpressionToStringsAndNodes(right).map(([element, elementNode]) =>
@@ -34,4 +36,20 @@ export function parseStaticControllerProperties(controllerDefinition: Controller
       )
     })
   }
+}
+
+function unwrapTypeScriptExpression(node: Acorn.Expression): Acorn.Expression {
+  let current: any = node
+
+  while (
+    current &&
+    (current.type === "TSAsExpression" ||
+      current.type === "TSSatisfiesExpression" ||
+      current.type === "TSNonNullExpression" ||
+      current.type === "TSTypeAssertion")
+  ) {
+    current = current.expression
+  }
+
+  return current as Acorn.Expression
 }

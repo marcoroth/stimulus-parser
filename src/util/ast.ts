@@ -137,6 +137,10 @@ export function getDefaultValueFromNode(node?: Acorn.Expression | null) {
       return convertObjectExpression(node)
     case "Literal":
       return node.value
+    case "UnaryExpression":
+      return evaluateUnaryExpression(node)
+    case "TemplateLiteral":
+      return evaluateTemplateLiteral(node)
     default:
       throw new Error(`node type ${node?.type}`)
   }
@@ -159,4 +163,22 @@ export function extractLiteral(node?: Acorn.Expression | null): AcornLiteral {
 
 export function extractLiteralAsString(node?: Acorn.Expression | null): string | undefined {
   return extractLiteral(node)?.toString()
+}
+
+function evaluateUnaryExpression(node: Acorn.UnaryExpression): ValueDefinitionValue | undefined {
+  const argument: any = getDefaultValueFromNode(node.argument)
+
+  switch (node.operator) {
+    case "-": return typeof argument === "number" || typeof argument === "bigint" ? -argument : undefined
+    case "+": return typeof argument === "bigint" ? argument : Number(argument)
+    case "!": return !argument
+    case "~": return typeof argument === "number" ? ~argument : undefined
+    default:  return undefined
+  }
+}
+
+function evaluateTemplateLiteral(node: Acorn.TemplateLiteral) {
+  if (node.expressions.length > 0) return undefined
+
+  return node.quasis.map(quasi => quasi.value.cooked ?? quasi.value.raw).join("")
 }
