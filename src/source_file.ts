@@ -138,6 +138,12 @@ export class SourceFile {
   }
 
   async refresh() {
+    await this.reload()
+    this.analyze()
+  }
+
+  // refresh() without the analysis, to read all files before any of them is analyzed
+  async reload() {
     this.isAnalyzed = false
     this.hasSyntaxError = false
 
@@ -153,7 +159,6 @@ export class SourceFile {
 
     this.parse()
     this.analyzeImportsAndExports()
-    this.analyze()
   }
 
   async read() {

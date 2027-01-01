@@ -201,7 +201,7 @@ export class Project {
   }
 
   private async refreshProjectFiles() {
-    await Promise.allSettled(this.projectFiles.map(file => file.refresh()))
+    await Promise.allSettled(this.projectFiles.map(file => file.reload()))
   }
 
   async analyzeReferencedModules() {
