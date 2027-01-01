@@ -188,7 +188,13 @@ export class Project {
   }
 
   private async analyzeProjectFiles() {
-    this.projectFiles.filter(file => file.isParsed && file.classDeclarations.length === 0).forEach(file => {
+    this.collectClasses(this.projectFiles)
+
+    await Promise.allSettled(this.projectFiles.map(file => file.analyze()))
+  }
+
+  private collectClasses(files: SourceFile[]) {
+    files.filter(file => file.isParsed && file.classDeclarations.length === 0).forEach(file => {
       try {
         file.analyzeClassDeclarations()
         file.analyzeClassExports()
@@ -196,8 +202,6 @@ export class Project {
         // SourceFile.analyze() runs into the same error and records it
       }
     })
-
-    await Promise.allSettled(this.projectFiles.map(file => file.analyze()))
   }
 
   private async refreshProjectFiles() {
@@ -217,6 +221,7 @@ export class Project {
     })
 
     await Promise.allSettled(referencesModules)
+    this.collectClasses(this.detectedNodeModules.flatMap(module => module.sourceFiles))
     await Promise.allSettled(this.detectedNodeModules.map(nodeModule => nodeModule.analyze()))
   }
 
@@ -228,13 +233,21 @@ export class Project {
     const notAnalyzed = this.detectedNodeModules.filter(module => !module.isAnalyzed)
 
     await Promise.allSettled(notAnalyzed.map(module => module.initialize()))
+    this.collectClasses(notAnalyzed.flatMap(module => module.sourceFiles))
     await Promise.allSettled(notAnalyzed.map(module => module.analyze()))
   }
 
   async refreshAllDetectedModules() {
     const analyzed = this.detectedNodeModules.filter(module => module.isAnalyzed)
 
-    await Promise.allSettled(analyzed.map(module => module.refresh()))
+    await this.refreshSourceFiles(analyzed.flatMap(module => module.sourceFiles))
+  }
+
+  // reads all files before any of them is analyzed, as a parent class can be in another file
+  async refreshSourceFiles(files: SourceFile[]) {
+    await Promise.allSettled(files.map(file => file.reload()))
+    this.collectClasses(files)
+    await Promise.allSettled(files.map(file => file.analyze()))
   }
 
   async analyzeStimulusApplicationFile() {

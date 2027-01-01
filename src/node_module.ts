@@ -63,7 +63,7 @@ export class NodeModule {
   }
 
   async refresh() {
-    await Promise.allSettled(this.sourceFiles.map(sourceFile => sourceFile.refresh()))
+    await this.project.refreshSourceFiles(this.sourceFiles)
   }
 
   get resolvedPath() {
