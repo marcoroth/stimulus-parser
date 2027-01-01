@@ -1,0 +1,81 @@
+import path from "path"
+import dedent from "dedent"
+import { describe, beforeEach, test, expect } from "vitest"
+import { ApplicationFile, ControllersIndexFile, Project } from "../../src"
+import { setupProject, sourceFileFor } from "../helpers/setup"
+
+let project: Project
+
+const addFile = (name: string, code: string) => {
+  return sourceFileFor(project, path.join(project.projectPath, "app/javascript/controllers", name), code)
+}
+
+const analyzeIndexFile = async (code: string) => {
+  const indexFile = new ControllersIndexFile(project, await addFile("index.js", code))
+
+  await indexFile.analyze()
+
+  return indexFile.registeredControllers.map(({ identifier, controllerDefinition }) => [identifier, controllerDefinition.targetNames])
+}
+
+describe("ControllersIndexFile", () => {
+  describe("application.register()", () => {
+    beforeEach(async () => {
+      project = setupProject()
+
+      project.applicationFile = new ApplicationFile(project, await addFile("application.js", dedent`
+        import { Application } from "@hotwired/stimulus"
+
+        const application = Application.start()
+
+        export { application }
+      `))
+
+      await addFile("parent_controller.js", dedent`
+        import { Controller } from "@hotwired/stimulus"
+
+        export default class extends Controller {
+          static targets = ["parent"]
+        }
+      `)
+
+      await addFile("child_controller.js", dedent`
+        import ParentController from "./parent_controller"
+
+        export default class extends ParentController {
+          static targets = ["child"]
+        }
+      `)
+    })
+
+    test("registers the controller itself and not its parent", async () => {
+      const registeredControllers = await analyzeIndexFile(dedent`
+        import { application } from "./application"
+
+        import ParentController from "./parent_controller"
+        application.register("parent", ParentController)
+
+        import ChildController from "./child_controller"
+        application.register("child", ChildController)
+      `)
+
+      expect(registeredControllers).toEqual([
+        ["parent", ["parent"]],
+        ["child", ["child", "parent"]],
+      ])
+    })
+
+    test("follows re-exports", async () => {
+      await addFile("re_export.js", `export { default as ChildController } from "./child_controller"`)
+
+      const registeredControllers = await analyzeIndexFile(dedent`
+        import { application } from "./application"
+
+        import { ChildController } from "./re_export"
+        application.register("child", ChildController)
+      `)
+
+      expect(registeredControllers).toEqual([["child", ["child", "parent"]]])
+    })
+  })
+})
