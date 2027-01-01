@@ -70,7 +70,7 @@ export class ControllersIndexFile {
           const importDeclaration = this.sourceFile.findImport(controllerName)
           if (!importDeclaration) return // TODO: probably should add an error here
 
-          const classDeclaration = importDeclaration.resolvedClassDeclaration
+          const classDeclaration = importDeclaration.nextResolvedClassDeclaration
           if (!classDeclaration) return // TODO: probably should add an error here
 
           const controller = classDeclaration.controllerDefinition
