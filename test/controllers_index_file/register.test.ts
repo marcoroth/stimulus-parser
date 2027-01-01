@@ -80,7 +80,7 @@ describe("ControllersIndexFile", () => {
 
     test("registers the controller when its file is analyzed before the parent", async () => {
       const files = project.projectFiles
-      const child = files.find(file => file.path.endsWith("child_controller.js"))
+      const child = files.find(file => file.path.endsWith("child_controller.js"))!
       const others = files.filter(file => file !== child)
 
       const index = `
@@ -100,6 +100,25 @@ describe("ControllersIndexFile", () => {
 
       expect(project.registeredControllers.map(({ identifier, controllerDefinition }) => [identifier, controllerDefinition.targetNames])).toEqual([
         ["child", ["child", "parent"]],
+      ])
+    })
+
+    test("registers the controllers when another file can't be analyzed", async () => {
+      const view = new SourceFile(project, path.join(project.projectPath, "app/javascript/view.jsx"), `export const View = () => <div />`)
+      const index = new SourceFile(project, path.join(project.projectPath, "app/javascript/controllers/index.js"), `
+        import { application } from "./application"
+
+        import ChildController from "./child_controller"
+        application.register("child", ChildController)
+      `)
+
+      project.projectFiles.push(view, index)
+
+      await project.analyze()
+
+      expect(project.registeredControllers.map(({ identifier }) => identifier)).toEqual(["child"])
+      expect(view.errors.map(error => error.message)).toEqual([
+        "Error while analyzing file: No walker function defined for node type JSXElement",
       ])
     })
   })

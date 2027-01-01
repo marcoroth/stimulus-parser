@@ -315,19 +315,21 @@ export class SourceFile {
   }
 
   analyzeClassDeclarations() {
+    const classDeclarations: ClassDeclaration[] = []
+
     walk(this.ast, {
       ClassDeclaration: node => {
         const className = ast.extractIdentifier(node.id)
         const classDeclaration = new ClassDeclaration(this, className, node)
 
-        this.classDeclarations.push(classDeclaration)
+        classDeclarations.push(classDeclaration)
       },
 
       ClassExpression: node => {
         const className = ast.extractIdentifier(node.id)
         const classDeclaration = new ClassDeclaration(this, className, node)
 
-        this.classDeclarations.push(classDeclaration)
+        classDeclarations.push(classDeclaration)
       },
 
       VariableDeclaration: node => {
@@ -339,10 +341,12 @@ export class SourceFile {
           const className = ast.extractIdentifier(declaration.id)
           const classDeclaration = new ClassDeclaration(this, className, declaration.init)
 
-          this.classDeclarations.push(classDeclaration)
+          classDeclarations.push(classDeclaration)
         })
       }
     })
+
+    this.classDeclarations = classDeclarations
   }
 
   // this function is called from the ClassDeclaration class

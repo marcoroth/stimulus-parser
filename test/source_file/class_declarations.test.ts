@@ -349,5 +349,23 @@ describe("SourceFile", () => {
       expect(even.superClass.isStimulusDescendant).toBeTruthy()
       expect(even.superClass).toBeInstanceOf(StimulusControllerClassDeclaration)
     })
+
+    test("keeps reporting the error when collecting the classes fails halfway", async () => {
+      const code = dedent`
+        class Something {}
+        class Better { render() { return <div /> } }
+        class Even {}
+      `
+
+      const sourceFile = new SourceFile(project, "abc.jsx", code)
+      await sourceFile.initialize().catch(() => {})
+
+      sourceFile.analyze()
+      sourceFile.analyze()
+
+      expect(sourceFile.isAnalyzed).toBeFalsy()
+      expect(sourceFile.classDeclarations).toEqual([])
+      expect(sourceFile.hasErrors).toBeTruthy()
+    })
   })
 })

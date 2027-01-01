@@ -188,9 +188,13 @@ export class Project {
   }
 
   private async analyzeProjectFiles() {
-    this.projectFiles.filter(file => file.isParsed && !file.isAnalyzed && file.classDeclarations.length === 0).forEach(file => {
-      file.analyzeClassDeclarations()
-      file.analyzeClassExports()
+    this.projectFiles.filter(file => file.isParsed && file.classDeclarations.length === 0).forEach(file => {
+      try {
+        file.analyzeClassDeclarations()
+        file.analyzeClassExports()
+      } catch {
+        // SourceFile.analyze() runs into the same error and records it
+      }
     })
 
     await Promise.allSettled(this.projectFiles.map(file => file.analyze()))
