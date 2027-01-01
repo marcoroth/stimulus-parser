@@ -93,6 +93,20 @@ describe("NodeModule inheritance", () => {
     expect(targetNames(childModule)).toEqual([["child", "parent"]])
   })
 
+  test("resolves a parent from a package which is analyzed later when the project imports both", async () => {
+    const childModule = await addPackage("child-package", { "child.js": child })
+    await addPackage("parent-package", { "parent.js": parent })
+
+    await addFileTo(project.projectPath, "index.js", dedent`
+      import { Child } from "child-package"
+      import { Parent } from "parent-package"
+    `)
+
+    await project.initialize()
+
+    expect(targetNames(childModule)).toEqual([["child", "parent"]])
+  })
+
   test("refresh() resolves a parent which is read after its child", async () => {
     const nodeModule = await addPackage("chain", { "mid.js": mid, "grand.js": grand })
     await project.analyzeAllDetectedModules()
