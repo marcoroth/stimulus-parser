@@ -1,7 +1,7 @@
 import path from "path"
 import dedent from "dedent"
 import { describe, beforeEach, test, expect } from "vitest"
-import { ApplicationFile, ControllersIndexFile, Project } from "../../src"
+import { ApplicationFile, ControllersIndexFile, Project, SourceFile } from "../../src"
 import { setupProject, sourceFileFor } from "../helpers/setup"
 
 let project: Project
@@ -76,6 +76,31 @@ describe("ControllersIndexFile", () => {
       `)
 
       expect(registeredControllers).toEqual([["child", ["child", "parent"]]])
+    })
+
+    test("registers the controller when its file is analyzed before the parent", async () => {
+      const files = project.projectFiles
+      const child = files.find(file => file.path.endsWith("child_controller.js"))
+      const others = files.filter(file => file !== child)
+
+      const index = `
+        import { application } from "./application"
+
+        import ChildController from "./child_controller"
+        application.register("child", ChildController)
+      `
+
+      const indexPath = path.join(project.projectPath, "app/javascript/controllers/index.js")
+
+      project = setupProject()
+      project.projectFiles = [child, ...others].map(file => new SourceFile(project, file.path, file.content))
+      project.projectFiles.push(new SourceFile(project, indexPath, index))
+
+      await project.analyze()
+
+      expect(project.registeredControllers.map(({ identifier, controllerDefinition }) => [identifier, controllerDefinition.targetNames])).toEqual([
+        ["child", ["child", "parent"]],
+      ])
     })
   })
 })

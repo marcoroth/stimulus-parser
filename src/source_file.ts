@@ -191,7 +191,7 @@ export class SourceFile {
     if (this.isAnalyzed) return
 
     try {
-      this.analyzeClassDeclarations()
+      if (this.classDeclarations.length === 0) this.analyzeClassDeclarations()
       this.analyzeClassExports()
       this.analyzeControllers()
 
